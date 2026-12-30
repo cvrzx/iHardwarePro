@@ -1,0 +1,78 @@
+name: Build iHardware Pro IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'iHardwarePro/**'
+      - 'iHardwarePro.xcodeproj/**'
+      - '.github/workflows/build-ipa.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check the Xcode project and iOS SDK
+        run: |
+          plutil -lint iHardwarePro.xcodeproj/project.pbxproj
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - name: Compile for physical iPhones (unsigned)
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project iHardwarePro.xcodeproj \
+            -scheme iHardwarePro \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/iHardwareBuild" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' \
+            build 2>&1 | tee build.log
+      - name: Package and validate IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/iHardwareBuild/Build/Products/Release-iphoneos/iHardwarePro.app"
+          test -f "$app/Info.plist"
+          test -x "$app/iHardwarePro"
+          plutil -lint "$app/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")" = 'iHardwarePro'
+          test "$(/usr/libexec/PlistBuddy -c 'Print :DTPlatformName' "$app/Info.plist")" = 'iphoneos'
+          xcrun lipo "$app/iHardwarePro" -verify_arch arm64
+          mkdir -p dist "$RUNNER_TEMP/ipa-staging/Payload"
+          ditto "$app" "$RUNNER_TEMP/ipa-staging/Payload/iHardwarePro.app"
+          ditto -c -k --keepParent "$RUNNER_TEMP/ipa-staging/Payload" "$PWD/dist/iHardwarePro-unsigned.ipa"
+          unzip -t dist/iHardwarePro-unsigned.ipa
+          unzip -Z1 dist/iHardwarePro-unsigned.ipa | grep -Fx 'Payload/iHardwarePro.app/iHardwarePro'
+          cd dist
+          shasum -a 256 iHardwarePro-unsigned.ipa > SHA256.txt
+          shasum -a 256 -c SHA256.txt
+          cat SHA256.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v6
+        with:
+          name: iHardwarePro-unsigned-IPA
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload compiler log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: iHardwarePro-build-log
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 14

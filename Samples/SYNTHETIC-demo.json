@@ -1,0 +1,14 @@
+{
+  "notice": "SYNTHETIC DATA FOR TESTING ONLY; NOT REAL IPHONE READINGS. Import manually to test the dashboard, then clear imported data.",
+  "measurements": [
+    {"timestamp":"2025-01-01T12:00:00Z","cpuTemperatureC":35.0,"gpuTemperatureC":34.1,"batteryTemperatureC":28.2,"chargingPowerW":8.0},
+    {"timestamp":"2025-01-01T12:05:00Z","cpuTemperatureC":37.0,"gpuTemperatureC":35.2,"batteryTemperatureC":29.3,"chargingPowerW":9.0},
+    {"timestamp":"2025-01-01T12:10:00Z","cpuTemperatureC":38.4,"gpuTemperatureC":36.2,"batteryTemperatureC":29.8,"chargingPowerW":10.1}
+  ],
+  "batteryCycleCount":182,
+  "maximumCapacityPercent":96,
+  "batteryFirstUseDate":"2024-10-01",
+  "batteryVerificationStatus":"Synthetic example only",
+  "displayPartStatus":"Synthetic example only",
+  "displayManufacturer":"Synthetic example vendor"
+}
